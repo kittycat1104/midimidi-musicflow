@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backend", "-b", default=None,
                         help="模型後端 preset(claude/ollama/gemini/groq…);預設讀 MIDIMIDI_BACKEND")
     parser.add_argument("--list-models", action="store_true", help="列出可用的模型後端後結束")
+    parser.add_argument("--play", action="store_true", help="產生後立即試聽(macOS 內建合成器)")
     parser.add_argument("--quiet", action="store_true", help="不印出工具呼叫過程")
     args = parser.parse_args(argv)
 
@@ -34,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
     from .agent import compose
     try:
         compose(" ".join(args.request), backend=args.backend, verbose=not args.quiet)
+        if args.play:
+            from .preview import preview
+            preview()  # 試聽輸出目錄裡最新產生的 .mid
     except Exception as e:  # noqa: BLE001
         print(f"錯誤:{e}", file=sys.stderr)
         return 1

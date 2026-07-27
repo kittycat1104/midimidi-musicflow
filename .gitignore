@@ -9,9 +9,11 @@ __pycache__/
 .venv/
 venv/
 
-# 產出的 MIDI
+# 產出的 MIDI / 試聽音檔
 midimidi_out/
 *.mid
+*.wav
+*.m4a
 
 # macOS / 編輯器 / 本地設定
 .DS_Store

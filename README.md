@@ -89,6 +89,15 @@ python -m pytest        # 25 個測試:樂理 / MIDI 匯出 / 工具 dispatch,�
 
 > **品質提醒**:免費/本機模型的 tool calling 沒有 Claude 穩,偶爾會漏叫工具或參數格式跑掉。agent 已把工具錯誤回饋給模型讓它自我修正,但若卡住,換 `ollama-14b` 或雲端免費額度通常會好很多。
 
+## 試聽(不用 GarageBand,macOS 內建合成器)
+生成完想馬上聽?用 `preview` —— 它用 macOS 內建 GM 音色即時播放並存成 `.m4a`,免安裝、免下載:
+```bash
+python -m midi_agent.preview                 # 播輸出目錄裡最新的 .mid
+python -m midi_agent.preview ~/midimidi_out/lofi.mid
+python -m midi_agent.cli --backend groq --play "寫一段 lo-fi 8 小節 C 小調"  # 產生後直接試聽
+```
+> 需 macOS + Xcode Command Line Tools(`swift`,`xcode-select --install`)。所有音軌會用同一種鋼琴音色播出,僅供確認旋律;要音色分離/加鼓再進 GarageBand。
+
 ## 融合 GarageBand —— 兩條路
 
 **① 匯出 `.mid`(最穩)** — agent 呼叫 `export_midi`,把檔案拖進 GarageBand 音軌即可編輯、換音色、加鼓。
@@ -111,8 +120,9 @@ python -m pytest        # 25 個測試:樂理 / MIDI 匯出 / 工具 dispatch,�
 | `midi_agent/midi_io.py` | `Composition` 狀態、`.mid` 匯出、IAC 即時播放 |
 | `midi_agent/demo.py` | 離線 I–V–vi–IV demo(不用 API) |
 | `midi_agent/selfcheck.py` | 後端連線自檢(確認模型會叫工具) |
+| `midi_agent/preview.py` + `_render_midi.swift` | 試聽:macOS 內建合成器播 .mid → .m4a |
 | `midi_agent/cli.py` | 命令列進入點 |
-| `tests/` | pytest:樂理 / MIDI / dispatch,全離線 |
+| `tests/` | pytest:樂理 / MIDI / dispatch / .env / preview,全離線 |
 
 ## 生成引擎的設計(LLM 為主)
 LLM 直接決定每個音符(音高/起始拍/時值/力度),透過 `add_notes` 寫入;律動穩定性靠樂理工具兜底——`suggest_chord_progression` 給調內和弦、`get_scale_notes` 給可用音、`add_notes(snap=True)` 把走音吸附回調性。因為工具與模型解耦(純 JSON schema),換模型不用改工具。想更「像人」的旋律,可在 `tools.py` 再加一個呼叫 [Magenta](https://github.com/magenta/magenta) 的工具讓 LLM 調用。

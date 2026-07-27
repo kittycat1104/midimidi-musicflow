@@ -86,7 +86,10 @@ def load_dotenv(path: str = ".env") -> None:
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, val = line.split("=", 1)
-            os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+            # 去掉行內註解(前面有空白的 #...),避免把註解當成值
+            val = val.split(" #", 1)[0].strip().strip('"').strip("'")
+            if val:  # 空值(只有註解或留白)就不設,免得蓋掉真正的環境變數
+                os.environ.setdefault(key.strip(), val)
 
 
 class Provider:
@@ -181,14 +184,18 @@ class OpenAICompatProvider(Provider):
             resp = self.client.chat.completions.create(
                 model=self.model, messages=messages, tools=oai_tools, temperature=0.7
             )
-            msg = resp.choices[0].message
+            choices = resp.choices or []
+            if not choices:  # 廠商偶爾回空 choices,防呆
+                break
+            msg = choices[0].message
             messages.append(msg.model_dump(exclude_none=True))
             if msg.content and msg.content.strip():
                 final_text = msg.content
                 _emit(on_event, "text", msg.content)
-            if not msg.tool_calls:
+            tool_calls = msg.tool_calls or []  # 有些回應 tool_calls=None
+            if not tool_calls:
                 break
-            for call in msg.tool_calls:
+            for call in tool_calls:
                 name = call.function.name
                 try:
                     args = json.loads(call.function.arguments or "{}")
@@ -204,7 +211,8 @@ class OpenAICompatProvider(Provider):
 
 
 def get_provider(name: str | None = None) -> Provider:
-    name = name or DEFAULT_BACKEND
+    # 在呼叫時才讀環境變數,確保 load_dotenv() 之後 .env 的 MIDIMIDI_BACKEND 生效
+    name = name or os.environ.get("MIDIMIDI_BACKEND", "claude")
     if name not in PRESETS:
         raise ValueError(f"未知後端 {name!r}。可用:{', '.join(PRESETS)}")
     p = PRESETS[name]
