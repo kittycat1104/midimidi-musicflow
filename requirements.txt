@@ -1,0 +1,14 @@
+# 核心(匯出 .mid 一定要)
+mido>=1.3
+
+# 即時彈給 GarageBand(IAC),不即時播放可省略
+python-rtmidi>=1.5
+
+# --- 擇一或兩者:選你要用的模型後端 ---
+# 付費、品質最佳:Claude
+anthropic>=0.69
+# 免費/本機(Ollama)、或 Gemini/Groq 免費額度:走 OpenAI 相容端點
+openai>=1.40
+
+# 開發/測試用
+pytest>=8.0
